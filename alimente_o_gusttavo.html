@@ -1,0 +1,995 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Alimente o Gusttavo</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Fredoka (divertida e arredondada) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <style>
+    * {
+      font-family: 'Fredoka', sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      transition: background 0.8s ease, color 0.5s ease;
+    }
+
+    /* Tema Dia */
+    body.theme-day {
+      background: linear-gradient(160deg, #bae6fd 0%, #fef08a 50%, #fbcfe8 100%);
+      color: #1e293b;
+    }
+
+    /* Tema Noite (Dormindo) */
+    body.theme-night {
+      background: linear-gradient(160deg, #0f172a 0%, #1e1b4b 55%, #312e81 100%);
+      color: #f8fafc;
+    }
+
+    /* Estrelas no modo noite (nunca bloqueiam cliques) */
+    .star {
+      position: fixed;
+      background: #fef08a;
+      border-radius: 50%;
+      opacity: 0;
+      transition: opacity 0.8s ease;
+      pointer-events: none;
+      animation: twinkle 2.5s infinite ease-in-out;
+    }
+
+    body.theme-night .star {
+      opacity: 0.85;
+    }
+
+    @keyframes twinkle {
+      0%, 100% { transform: scale(1); opacity: 0.4; }
+      50% { transform: scale(1.4); opacity: 1; }
+    }
+
+    /* Animações do Gusttavo */
+    @keyframes floatIdle {
+      0%, 100% { transform: translateY(0) scale(1); }
+      50% { transform: translateY(-8px) scale(1.02, 0.98); }
+    }
+
+    @keyframes jumpHappy {
+      0%, 100% { transform: translateY(0) scale(1); }
+      25% { transform: translateY(-28px) scale(0.95, 1.08) rotate(-4deg); }
+      50% { transform: translateY(0) scale(1.08, 0.92); }
+      75% { transform: translateY(-16px) scale(0.98, 1.04) rotate(4deg); }
+    }
+
+    @keyframes chomp {
+      0%, 100% { transform: scale(1); }
+      25% { transform: scale(1.1, 0.9); }
+      50% { transform: scale(0.95, 1.08); }
+      75% { transform: scale(1.08, 0.94); }
+    }
+
+    @keyframes sleepBreath {
+      0%, 100% { transform: scale(1, 1) translateY(6px); }
+      50% { transform: scale(1.05, 0.95) translateY(9px); }
+    }
+
+    @keyframes shakeHungry {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-5px) rotate(-2deg); }
+      40% { transform: translateX(5px) rotate(2deg); }
+      60% { transform: translateX(-4px) rotate(-1deg); }
+      80% { transform: translateX(4px) rotate(1deg); }
+    }
+
+    .pet-idle { animation: floatIdle 3s ease-in-out infinite; }
+    .pet-happy { animation: jumpHappy 0.8s ease-in-out; }
+    .pet-eat { animation: chomp 0.6s ease-in-out; }
+    .pet-sleep { animation: sleepBreath 3.5s ease-in-out infinite; }
+    .pet-hungry { animation: shakeHungry 0.9s ease-in-out infinite; }
+
+    /* Partículas flutuantes (comida, corações, Zzz, estrelas) */
+    @keyframes floatUpFade {
+      0% {
+        opacity: 1;
+        transform: translate(-50%, 0) scale(0.7) rotate(0deg);
+      }
+      100% {
+        opacity: 0;
+        transform: translate(calc(-50% + var(--tx, 0px)), -120px) scale(1.35) rotate(var(--rot, 15deg));
+      }
+    }
+
+    .particle {
+      position: absolute;
+      left: 50%;
+      top: 40%;
+      font-size: 2rem;
+      pointer-events: none;
+      z-index: 5;
+      animation: floatUpFade 1.15s ease-out forwards;
+      user-select: none;
+    }
+
+    /* Botões estilo arcade/fofo */
+    .btn-action {
+      position: relative;
+      z-index: 10;
+      transition: transform 0.12s ease, box-shadow 0.12s ease, filter 0.15s ease;
+    }
+
+    .btn-action:active {
+      transform: translateY(3px);
+    }
+
+    /* Balão de fala */
+    .speech-bubble {
+      position: relative;
+      transition: transform 0.2s ease, background-color 0.5s ease;
+    }
+
+    .speech-bubble::after {
+      content: '';
+      position: absolute;
+      bottom: -10px;
+      left: 50%;
+      transform: translateX(-50%);
+      border-width: 10px 10px 0;
+      border-style: solid;
+      border-color: rgba(255, 255, 255, 0.95) transparent transparent;
+      transition: border-color 0.5s ease;
+      pointer-events: none;
+    }
+
+    body.theme-night .speech-bubble {
+      background-color: rgba(30, 41, 59, 0.95);
+      color: #f8fafc;
+      border-color: rgba(99, 102, 241, 0.5);
+    }
+
+    body.theme-night .speech-bubble::after {
+      border-color: rgba(30, 41, 59, 0.95) transparent transparent;
+    }
+
+    /* Cartão principal */
+    .game-card {
+      background: rgba(255, 255, 255, 0.78);
+      backdrop-filter: blur(12px);
+      transition: background-color 0.5s ease, border-color 0.5s ease;
+    }
+
+    body.theme-night .game-card {
+      background: rgba(15, 23, 42, 0.72);
+      border-color: rgba(129, 140, 248, 0.35);
+    }
+  </style>
+</head>
+<body class="theme-day min-h-screen flex flex-col items-center justify-center p-3 sm:p-6 overflow-x-hidden">
+
+  <!-- Container das estrelas de fundo (modo noite) -->
+  <div id="stars-container" class="fixed inset-0 pointer-events-none z-0"></div>
+
+  <!-- Cartão Principal do Jogo -->
+  <main class="game-card relative z-10 w-full max-w-md rounded-3xl border-2 border-white/80 shadow-2xl p-5 sm:p-6 flex flex-col gap-4">
+
+    <!-- Cabeçalho -->
+    <header class="relative z-10 flex items-start justify-between gap-2">
+      <div>
+        <h1 class="text-2xl sm:text-3xl font-bold tracking-tight text-indigo-600" id="title-text">
+          Alimente o Gusttavo
+        </h1>
+        <p class="text-sm opacity-80 font-medium" id="subtitle-text">
+          Cuide bem do seu bichinho virtual!
+        </p>
+      </div>
+
+      <!-- Botões de Som e Reiniciar -->
+      <div class="flex items-center gap-2 shrink-0">
+        <button
+          id="btn-sound"
+          type="button"
+          title="Ligar/Desligar som"
+          class="p-2.5 rounded-2xl bg-white/80 hover:bg-white text-slate-700 shadow-sm border border-slate-200 transition active:scale-95 text-lg leading-none cursor-pointer"
+          aria-label="Alternar som"
+        >
+          🔊
+        </button>
+        <button
+          id="btn-reset"
+          type="button"
+          title="Reiniciar jogo"
+          class="px-3 py-2 rounded-2xl bg-rose-100 hover:bg-rose-200 text-rose-700 font-semibold text-xs sm:text-sm shadow-sm border border-rose-200 transition active:scale-95 cursor-pointer"
+        >
+          Reiniciar
+        </button>
+      </div>
+    </header>
+
+    <!-- Balão de Fala do Gusttavo -->
+    <div class="flex justify-center pt-1">
+      <div
+        id="speech-bubble"
+        class="speech-bubble w-full text-center bg-white/95 border-2 border-indigo-100 rounded-2xl px-4 py-2.5 shadow-md text-sm sm:text-base font-medium text-slate-700 min-h-[3.25rem] flex items-center justify-center"
+      >
+        Oi! Eu sou o Gusttavo! Que tal um lanchinho? 😋
+      </div>
+    </div>
+
+    <!-- Área do Personagem (Gusttavo) -->
+    <section class="relative flex flex-col items-center justify-center py-4 min-h-[210px] select-none">
+      <!-- Partículas aparecem aqui (nunca bloqueiam cliques) -->
+      <div id="particles-layer" class="absolute inset-0 pointer-events-none overflow-visible z-0"></div>
+
+      <!-- Sol / Lua decorativo no canto da área -->
+      <div id="sky-badge" class="absolute top-1 right-2 text-3xl transition-transform duration-700 pointer-events-none">
+        ☀️
+      </div>
+
+      <!-- Estado atual (badge) -->
+      <span
+        id="mood-badge"
+        class="absolute top-1 left-2 text-xs font-bold uppercase tracking-wider px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-700 border border-emerald-200 shadow-sm pointer-events-none"
+      >
+        Feliz
+      </span>
+
+      <!-- SVG do Gusttavo (clicável para dar carinho também!) -->
+      <div
+        id="gusttavo-wrapper"
+        class="relative z-10 pet-idle cursor-pointer active:scale-95 transition-transform"
+        title="Clique no Gusttavo para dar carinho!"
+      >
+        <svg id="gusttavo-svg" width="180" height="190" viewBox="0 0 180 190" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <!-- Recorte para as listras da camisa do Flamengo -->
+            <clipPath id="flamengo-shirt-clip">
+              <path d="M50 118 C46 118, 42 124, 42 134 L42 162 C42 166, 46 168, 52 168 L128 168 C134 168, 138 166, 138 162 L138 134 C138 124, 134 118, 130 118 Z" />
+            </clipPath>
+            <!-- Recorte para as mangas da camisa -->
+            <clipPath id="sleeve-left-clip">
+              <path d="M48 122 L28 136 L38 152 L54 140 Z" />
+            </clipPath>
+            <clipPath id="sleeve-right-clip">
+              <path d="M132 122 L152 136 L142 152 L126 140 Z" />
+            </clipPath>
+          </defs>
+
+          <!-- Sombra no chão -->
+          <ellipse cx="90" cy="180" rx="50" ry="8" fill="rgba(15, 23, 42, 0.16)" />
+
+          <!-- Cabelo preto cacheado (camada de trás para dar volume) -->
+          <g id="hair-back" fill="#18181b" stroke="#09090b" stroke-width="2.5">
+            <circle cx="52" cy="54" r="18" />
+            <circle cx="128" cy="54" r="18" />
+            <circle cx="44" cy="72" r="15" />
+            <circle cx="136" cy="72" r="15" />
+            <circle cx="62" cy="36" r="18" />
+            <circle cx="90" cy="28" r="20" />
+            <circle cx="118" cy="36" r="18" />
+            <circle cx="76" cy="24" r="14" />
+            <circle cx="104" cy="24" r="14" />
+          </g>
+
+          <!-- Pernas e tênis -->
+          <rect x="64" y="162" width="18" height="14" rx="6" fill="#1e293b" stroke="#0f172a" stroke-width="2.5" />
+          <rect x="98" y="162" width="18" height="14" rx="6" fill="#1e293b" stroke="#0f172a" stroke-width="2.5" />
+          <ellipse cx="71" cy="176" rx="13" ry="6.5" fill="#dc2626" stroke="#09090b" stroke-width="2.5" />
+          <ellipse cx="109" cy="176" rx="13" ry="6.5" fill="#dc2626" stroke="#09090b" stroke-width="2.5" />
+
+          <!-- Bracinhos (pele morena) -->
+          <ellipse cx="32" cy="148" rx="9" ry="12" transform="rotate(25 32 148)" fill="#a66a42" stroke="#5c3317" stroke-width="3" />
+          <ellipse cx="148" cy="148" rx="9" ry="12" transform="rotate(-25 148 148)" fill="#a66a42" stroke="#5c3317" stroke-width="3" />
+
+          <!-- Mangas da Camisa do Flamengo -->
+          <g clip-path="url(#sleeve-left-clip)">
+            <rect x="20" y="120" width="40" height="10" fill="#dc2626" />
+            <rect x="20" y="130" width="40" height="9" fill="#111827" />
+            <rect x="20" y="139" width="40" height="10" fill="#dc2626" />
+            <rect x="20" y="149" width="40" height="8" fill="#111827" />
+          </g>
+          <path d="M48 122 L28 136 L38 152 L54 140 Z" fill="none" stroke="#09090b" stroke-width="3" stroke-linejoin="round" />
+
+          <g clip-path="url(#sleeve-right-clip)">
+            <rect x="120" y="120" width="40" height="10" fill="#dc2626" />
+            <rect x="120" y="130" width="40" height="9" fill="#111827" />
+            <rect x="120" y="139" width="40" height="10" fill="#dc2626" />
+            <rect x="120" y="149" width="40" height="8" fill="#111827" />
+          </g>
+          <path d="M132 122 L152 136 L142 152 L126 140 Z" fill="none" stroke="#09090b" stroke-width="3" stroke-linejoin="round" />
+
+          <!-- Corpo: Camisa do Flamengo (listras horizontais vermelhas e pretas) -->
+          <g clip-path="url(#flamengo-shirt-clip)">
+            <rect x="40" y="116" width="100" height="10" fill="#111827" />
+            <rect x="40" y="126" width="100" height="9" fill="#dc2626" />
+            <rect x="40" y="135" width="100" height="9" fill="#111827" />
+            <rect x="40" y="144" width="100" height="9" fill="#dc2626" />
+            <rect x="40" y="153" width="100" height="9" fill="#111827" />
+            <rect x="40" y="162" width="100" height="10" fill="#dc2626" />
+          </g>
+          <!-- Contorno da camisa -->
+          <path d="M50 118 C46 118, 42 124, 42 134 L42 162 C42 166, 46 168, 52 168 L128 168 C134 168, 138 166, 138 162 L138 134 C138 124, 134 118, 130 118 Z" fill="none" stroke="#09090b" stroke-width="3.2" stroke-linejoin="round" />
+
+          <!-- Gola preta da camisa -->
+          <path d="M72 117 Q90 130 108 117" fill="#111827" stroke="#09090b" stroke-width="3" stroke-linecap="round" />
+
+          <!-- Escudo minimalista estilizado no peito -->
+          <g transform="translate(103, 133)">
+            <path d="M0 0 L15 0 L15 11 Q7.5 19 0 11 Z" fill="#111827" stroke="#f8fafc" stroke-width="1.2" />
+            <rect x="1.5" y="4" width="12" height="2.4" fill="#dc2626" />
+            <rect x="1.5" y="8.2" width="12" height="2.4" fill="#dc2626" />
+            <rect x="1.5" y="1.2" width="5.5" height="5.5" fill="#dc2626" />
+            <text x="4.2" y="5.6" font-size="4.6" font-weight="bold" fill="#fff" text-anchor="middle" font-family="sans-serif">C</text>
+          </g>
+
+          <!-- Pescoço (pele morena) -->
+          <rect x="81" y="110" width="18" height="14" rx="5" fill="#9c6139" stroke="#5c3317" stroke-width="2.5" />
+
+          <!-- Orelhas (pele morena) -->
+          <circle cx="48" cy="84" r="10" fill="#a66a42" stroke="#5c3317" stroke-width="3" />
+          <circle cx="49" cy="84" r="5" fill="#8b5431" />
+          <circle cx="132" cy="84" r="10" fill="#a66a42" stroke="#5c3317" stroke-width="3" />
+          <circle cx="131" cy="84" r="5" fill="#8b5431" />
+
+          <!-- Rosto / Cabeça (pele morena) -->
+          <ellipse cx="90" cy="82" rx="42" ry="37" fill="#b0734a" stroke="#5c3317" stroke-width="3.2" />
+
+          <!-- Cabelo preto cacheado (camada da frente - franja de cachinhos) -->
+          <g id="hair-front" fill="#18181b" stroke="#09090b" stroke-width="2">
+            <circle cx="56" cy="56" r="11" />
+            <circle cx="68" cy="48" r="12" />
+            <circle cx="82" cy="45" r="12" />
+            <circle cx="98" cy="45" r="12" />
+            <circle cx="112" cy="48" r="12" />
+            <circle cx="124" cy="56" r="11" />
+            <!-- Cachinhos soltos para dar textura -->
+            <path d="M64 40 Q68 35 72 40" fill="none" stroke="#3f3f46" stroke-width="2" stroke-linecap="round" />
+            <path d="M86 35 Q91 30 96 35" fill="none" stroke="#3f3f46" stroke-width="2" stroke-linecap="round" />
+            <path d="M106 40 Q110 35 114 40" fill="none" stroke="#3f3f46" stroke-width="2" stroke-linecap="round" />
+            <path d="M52 49 Q56 44 60 49" fill="none" stroke="#3f3f46" stroke-width="2" stroke-linecap="round" />
+            <path d="M118 49 Q122 44 126 49" fill="none" stroke="#3f3f46" stroke-width="2" stroke-linecap="round" />
+          </g>
+
+          <!-- Bochechas rosadas -->
+          <ellipse id="cheek-left" cx="59" cy="96" rx="8.5" ry="5" fill="#e17070" opacity="0.55" />
+          <ellipse id="cheek-right" cx="121" cy="96" rx="8.5" ry="5" fill="#e17070" opacity="0.55" />
+
+          <!-- Nariz fofo -->
+          <path d="M87 89 Q90 93 93 89" fill="none" stroke="#6d3d1d" stroke-width="2.6" stroke-linecap="round" />
+
+          <!-- Expressões: OLHOS (trocados via JS, visíveis através das lentes!) -->
+          <g id="pet-eyes"></g>
+
+          <!-- Óculos preto estiloso -->
+          <g id="gusttavo-glasses">
+            <!-- Hastes laterais -->
+            <line x1="46" y1="81" x2="54" y2="82" stroke="#09090b" stroke-width="4" stroke-linecap="round" />
+            <line x1="126" y1="82" x2="134" y2="81" stroke="#09090b" stroke-width="4" stroke-linecap="round" />
+            <!-- Ponte no nariz -->
+            <path d="M82 81 Q90 77 98 81" fill="none" stroke="#09090b" stroke-width="4" stroke-linecap="round" />
+            <!-- Lente esquerda -->
+            <rect x="53" y="72" width="30" height="22" rx="7" fill="rgba(255, 255, 255, 0.22)" stroke="#09090b" stroke-width="4.2" />
+            <line x1="59" y1="77" x2="66" y2="88" stroke="rgba(255, 255, 255, 0.45)" stroke-width="2.5" stroke-linecap="round" />
+            <!-- Lente direita -->
+            <rect x="97" y="72" width="30" height="22" rx="7" fill="rgba(255, 255, 255, 0.22)" stroke="#09090b" stroke-width="4.2" />
+            <line x1="103" y1="77" x2="110" y2="88" stroke="rgba(255, 255, 255, 0.45)" stroke-width="2.5" stroke-linecap="round" />
+          </g>
+
+          <!-- Expressões: BOCA (trocada via JS) -->
+          <g id="pet-mouth"></g>
+        </svg>
+      </div>
+    </section>
+
+    <!-- Barras de Status -->
+    <section class="relative z-10 grid grid-cols-1 gap-2.5 bg-white/50 rounded-2xl p-3.5 border border-white/60">
+      <!-- Fome -->
+      <div>
+        <div class="flex justify-between items-center text-sm font-semibold mb-1">
+          <span class="flex items-center gap-1.5">🍕 Fome</span>
+          <span id="val-hunger" class="tabular-nums">75%</span>
+        </div>
+        <div class="w-full h-3.5 bg-slate-200/90 rounded-full overflow-hidden shadow-inner">
+          <div id="bar-hunger" class="h-full rounded-full bg-gradient-to-r from-amber-400 to-orange-500 transition-all duration-300" style="width: 75%;"></div>
+        </div>
+      </div>
+
+      <!-- Energia -->
+      <div>
+        <div class="flex justify-between items-center text-sm font-semibold mb-1">
+          <span class="flex items-center gap-1.5">⚡ Energia</span>
+          <span id="val-energy" class="tabular-nums">80%</span>
+        </div>
+        <div class="w-full h-3.5 bg-slate-200/90 rounded-full overflow-hidden shadow-inner">
+          <div id="bar-energy" class="h-full rounded-full bg-gradient-to-r from-sky-400 to-blue-600 transition-all duration-300" style="width: 80%;"></div>
+        </div>
+      </div>
+
+      <!-- Alegria -->
+      <div>
+        <div class="flex justify-between items-center text-sm font-semibold mb-1">
+          <span class="flex items-center gap-1.5">💖 Alegria</span>
+          <span id="val-happiness" class="tabular-nums">80%</span>
+        </div>
+        <div class="w-full h-3.5 bg-slate-200/90 rounded-full overflow-hidden shadow-inner">
+          <div id="bar-happiness" class="h-full rounded-full bg-gradient-to-r from-pink-400 to-rose-500 transition-all duration-300" style="width: 80%;"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Seletor de Comida -->
+    <section class="relative z-10 flex flex-col gap-1.5">
+      <p class="text-xs font-semibold uppercase tracking-wide opacity-75 text-center">
+        Escolha a comida do Gusttavo
+      </p>
+      <div class="grid grid-cols-3 gap-2">
+        <button
+          type="button"
+          data-food="apple"
+          class="food-option flex items-center justify-center gap-1.5 py-2 px-2 rounded-2xl text-sm font-semibold border-2 transition cursor-pointer bg-white border-indigo-500 text-indigo-700 shadow-sm"
+        >
+          <span class="text-lg">🍎</span> Maçã
+        </button>
+        <button
+          type="button"
+          data-food="pizza"
+          class="food-option flex items-center justify-center gap-1.5 py-2 px-2 rounded-2xl text-sm font-semibold border-2 transition cursor-pointer bg-white/70 border-transparent text-slate-700 hover:bg-white"
+        >
+          <span class="text-lg">🍕</span> Pizza
+        </button>
+        <button
+          type="button"
+          data-food="cake"
+          class="food-option flex items-center justify-center gap-1.5 py-2 px-2 rounded-2xl text-sm font-semibold border-2 transition cursor-pointer bg-white/70 border-transparent text-slate-700 hover:bg-white"
+        >
+          <span class="text-lg">🍰</span> Bolo
+        </button>
+      </div>
+    </section>
+
+    <!-- Botões de Ação Principais -->
+    <section class="relative z-10 grid grid-cols-2 gap-3 pt-1">
+      <button
+        id="btn-feed"
+        type="button"
+        class="btn-action flex items-center justify-center gap-2 py-3.5 px-4 rounded-2xl bg-gradient-to-b from-amber-400 to-orange-500 text-white font-bold text-base shadow-[0_4px_0_#c2410c] hover:brightness-105 cursor-pointer"
+      >
+        <span class="text-xl" id="feed-btn-emoji">🍎</span>
+        Alimentar
+      </button>
+
+      <button
+        id="btn-play"
+        type="button"
+        class="btn-action flex items-center justify-center gap-2 py-3.5 px-4 rounded-2xl bg-gradient-to-b from-emerald-400 to-teal-500 text-white font-bold text-base shadow-[0_4px_0_#0f766e] hover:brightness-105 cursor-pointer"
+      >
+        <span class="text-xl">⚽</span>
+        Brincar
+      </button>
+
+      <button
+        id="btn-sleep"
+        type="button"
+        class="btn-action flex items-center justify-center gap-2 py-3.5 px-4 rounded-2xl bg-gradient-to-b from-indigo-400 to-violet-600 text-white font-bold text-base shadow-[0_4px_0_#4c1d95] hover:brightness-105 cursor-pointer"
+      >
+        <span class="text-xl" id="sleep-btn-emoji">🌙</span>
+        <span id="sleep-btn-text">Dormir</span>
+      </button>
+
+      <button
+        id="btn-pet"
+        type="button"
+        class="btn-action flex items-center justify-center gap-2 py-3.5 px-4 rounded-2xl bg-gradient-to-b from-pink-400 to-rose-500 text-white font-bold text-base shadow-[0_4px_0_#be123c] hover:brightness-105 cursor-pointer"
+      >
+        <span class="text-xl">💖</span>
+        Dar Carinho
+      </button>
+    </section>
+
+  </main>
+
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      // ===========================
+      // Estado do Jogo
+      // ===========================
+      const state = {
+        hunger: 75,
+        energy: 80,
+        happiness: 80,
+        selectedFood: 'apple',
+        isSleeping: false,
+        soundEnabled: true,
+      };
+
+      const FOODS = {
+        apple: {
+          name: 'Maçã',
+          emoji: '🍎',
+          hunger: 18,
+          energy: 6,
+          happiness: 5,
+          phrases: [
+            'Croc, croc! Maçã fresquinha é bom demais! 🍎',
+            'Opa, energia natural pro Mengão vencer! 😋',
+            'Delícia saudável! Valeu demais!'
+          ],
+        },
+        pizza: {
+          name: 'Pizza',
+          emoji: '🍕',
+          hunger: 32,
+          energy: 4,
+          happiness: 14,
+          phrases: [
+            'PIZZAAA! Meu lanche favorito! 🍕🔥',
+            'Aí sim! Queijo derretendo é tudo de bom!',
+            'Manda mais uma fatia que o Gusttavo merece! 😋'
+          ],
+        },
+        cake: {
+          name: 'Bolo',
+          emoji: '🍰',
+          hunger: 22,
+          energy: 10,
+          happiness: 20,
+          phrases: [
+            'Bolo! Hoje é dia de festa! 🍰🎉',
+            'Docinho maravilhoso, fiquei ainda mais feliz!',
+            'Nham nham! Obrigado pelo bolo!'
+          ],
+        },
+      };
+
+      let gameLoopInterval = null;
+      let actionAnimTimeout = null;
+      let sleepParticleInterval = null;
+
+      // ===========================
+      // Referências de DOM
+      // ===========================
+      const el = {
+        body: document.body,
+        starsContainer: document.getElementById('stars-container'),
+        titleText: document.getElementById('title-text'),
+        subtitleText: document.getElementById('subtitle-text'),
+        speechBubble: document.getElementById('speech-bubble'),
+        skyBadge: document.getElementById('sky-badge'),
+        moodBadge: document.getElementById('mood-badge'),
+        particlesLayer: document.getElementById('particles-layer'),
+        petWrapper: document.getElementById('gusttavo-wrapper'),
+        petEyes: document.getElementById('pet-eyes'),
+        petMouth: document.getElementById('pet-mouth'),
+        barHunger: document.getElementById('bar-hunger'),
+        barEnergy: document.getElementById('bar-energy'),
+        barHappiness: document.getElementById('bar-happiness'),
+        valHunger: document.getElementById('val-hunger'),
+        valEnergy: document.getElementById('val-energy'),
+        valHappiness: document.getElementById('val-happiness'),
+        foodButtons: document.querySelectorAll('.food-option'),
+        feedBtn: document.getElementById('btn-feed'),
+        feedBtnEmoji: document.getElementById('feed-btn-emoji'),
+        playBtn: document.getElementById('btn-play'),
+        sleepBtn: document.getElementById('btn-sleep'),
+        sleepBtnEmoji: document.getElementById('sleep-btn-emoji'),
+        sleepBtnText: document.getElementById('sleep-btn-text'),
+        petBtn: document.getElementById('btn-pet'),
+        resetBtn: document.getElementById('btn-reset'),
+        soundBtn: document.getElementById('btn-sound'),
+      };
+
+      // ===========================
+      // Utilitários
+      // ===========================
+      function clamp(value, min = 0, max = 100) {
+        return Math.max(min, Math.min(max, value));
+      }
+
+      function pickRandom(list) {
+        return list[Math.floor(Math.random() * list.length)];
+      }
+
+      function setSpeech(text) {
+        if (el.speechBubble) {
+          el.speechBubble.textContent = text;
+        }
+      }
+
+      // ===========================
+      // Som leve via Web Audio API (com try/catch seguro)
+      // ===========================
+      let audioCtx = null;
+      function playTone(freqStart, freqEnd, duration = 0.14, type = 'sine') {
+        if (!state.soundEnabled) return;
+        try {
+          const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+          if (!AudioContextClass) return;
+          if (!audioCtx) audioCtx = new AudioContextClass();
+          if (audioCtx.state === 'suspended') {
+            audioCtx.resume().catch(() => {});
+          }
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = type;
+          osc.frequency.setValueAtTime(freqStart, audioCtx.currentTime);
+          osc.frequency.exponentialRampToValueAtTime(Math.max(40, freqEnd), audioCtx.currentTime + duration);
+          gain.gain.setValueAtTime(0.08, audioCtx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start();
+          osc.stop(audioCtx.currentTime + duration);
+        } catch (err) {
+          // Ignora silenciosamente se o navegador bloquear áudio
+        }
+      }
+
+      // ===========================
+      // Partículas e Estrelas
+      // ===========================
+      function createStars() {
+        if (!el.starsContainer) return;
+        el.starsContainer.innerHTML = '';
+        for (let i = 0; i < 28; i++) {
+          const star = document.createElement('div');
+          star.className = 'star';
+          const size = 2 + Math.random() * 4;
+          star.style.width = `${size}px`;
+          star.style.height = `${size}px`;
+          star.style.left = `${Math.random() * 100}%`;
+          star.style.top = `${Math.random() * 100}%`;
+          star.style.animationDelay = `${Math.random() * 2.5}s`;
+          el.starsContainer.appendChild(star);
+        }
+      }
+
+      function spawnParticles(emoji, count = 4) {
+        if (!el.particlesLayer) return;
+        for (let i = 0; i < count; i++) {
+          const p = document.createElement('span');
+          p.className = 'particle';
+          p.textContent = emoji;
+          const offsetX = (Math.random() - 0.5) * 140;
+          const rot = (Math.random() - 0.5) * 50;
+          p.style.setProperty('--tx', `${offsetX}px`);
+          p.style.setProperty('--rot', `${rot}deg`);
+          p.style.animationDelay = `${i * 0.08}s`;
+          el.particlesLayer.appendChild(p);
+          setTimeout(() => p.remove(), 1300);
+        }
+      }
+
+      // ===========================
+      // Expressões do Gusttavo (SVG)
+      // ===========================
+      function setFaceExpression(mood) {
+        const eyes = {
+          happy: `
+            <circle cx="68" cy="83" r="4.5" fill="#18181b" />
+            <circle cx="69.5" cy="81.2" r="1.5" fill="#ffffff" />
+            <circle cx="112" cy="83" r="4.5" fill="#18181b" />
+            <circle cx="113.5" cy="81.2" r="1.5" fill="#ffffff" />
+          `,
+          joy: `
+            <path d="M62 84 Q68 77 74 84" fill="none" stroke="#18181b" stroke-width="3.2" stroke-linecap="round" />
+            <path d="M106 84 Q112 77 118 84" fill="none" stroke="#18181b" stroke-width="3.2" stroke-linecap="round" />
+          `,
+          eat: `
+            <path d="M62 83 Q68 78 74 83" fill="none" stroke="#18181b" stroke-width="3" stroke-linecap="round" />
+            <path d="M106 83 Q112 78 118 83" fill="none" stroke="#18181b" stroke-width="3" stroke-linecap="round" />
+          `,
+          sleep: `
+            <path d="M62 84 Q68 89 74 84" fill="none" stroke="#18181b" stroke-width="2.8" stroke-linecap="round" />
+            <path d="M106 84 Q112 89 118 84" fill="none" stroke="#18181b" stroke-width="2.8" stroke-linecap="round" />
+          `,
+          hungry: `
+            <circle cx="68" cy="83" r="4.2" fill="#18181b" />
+            <circle cx="112" cy="83" r="4.2" fill="#18181b" />
+            <path d="M62 76 L73 79" stroke="#18181b" stroke-width="2.2" stroke-linecap="round" />
+            <path d="M118 76 L107 79" stroke="#18181b" stroke-width="2.2" stroke-linecap="round" />
+          `,
+        };
+
+        const mouths = {
+          happy: `<path d="M80 101 Q90 110 100 101" fill="none" stroke="#4a2511" stroke-width="3" stroke-linecap="round" />`,
+          joy: `<path d="M78 99 Q90 113 102 99 Z" fill="#9f1239" stroke="#4a2511" stroke-width="2.4" stroke-linejoin="round" />`,
+          eat: `<circle cx="90" cy="103" r="5.5" fill="#9f1239" stroke="#4a2511" stroke-width="2.2" />`,
+          sleep: `<path d="M85 103 Q90 107 95 103" fill="none" stroke="#4a2511" stroke-width="2.4" stroke-linecap="round" />`,
+          hungry: `<path d="M80 106 Q90 98 100 106" fill="none" stroke="#4a2511" stroke-width="2.8" stroke-linecap="round" />`,
+        };
+
+        el.petEyes.innerHTML = eyes[mood] || eyes.happy;
+        el.petMouth.innerHTML = mouths[mood] || mouths.happy;
+      }
+
+      function setPetAnimation(animClass, tempDuration = 0) {
+        if (actionAnimTimeout) {
+          clearTimeout(actionAnimTimeout);
+          actionAnimTimeout = null;
+        }
+        el.petWrapper.classList.remove('pet-idle', 'pet-happy', 'pet-eat', 'pet-sleep', 'pet-hungry');
+        void el.petWrapper.offsetWidth; // força reinício da animação CSS
+        el.petWrapper.classList.add(animClass);
+
+        if (tempDuration > 0) {
+          actionAnimTimeout = setTimeout(() => {
+            actionAnimTimeout = null;
+            updateMoodVisuals();
+          }, tempDuration);
+        }
+      }
+
+      function updateMoodVisuals() {
+        if (state.isSleeping) {
+          setFaceExpression('sleep');
+          setPetAnimation('pet-sleep');
+          el.moodBadge.textContent = 'Dormindo';
+          el.moodBadge.className = 'absolute top-1 left-2 text-xs font-bold uppercase tracking-wider px-2.5 py-1 rounded-full bg-indigo-100 text-indigo-700 border border-indigo-200 shadow-sm pointer-events-none';
+          return;
+        }
+
+        if (state.hunger < 35) {
+          setFaceExpression('hungry');
+          setPetAnimation('pet-hungry');
+          el.moodBadge.textContent = 'Com fome!';
+          el.moodBadge.className = 'absolute top-1 left-2 text-xs font-bold uppercase tracking-wider px-2.5 py-1 rounded-full bg-amber-100 text-amber-800 border border-amber-300 shadow-sm pointer-events-none';
+          return;
+        }
+
+        if (state.energy < 30) {
+          setFaceExpression('sleep');
+          setPetAnimation('pet-idle');
+          el.moodBadge.textContent = 'Com sono';
+          el.moodBadge.className = 'absolute top-1 left-2 text-xs font-bold uppercase tracking-wider px-2.5 py-1 rounded-full bg-sky-100 text-sky-800 border border-sky-300 shadow-sm pointer-events-none';
+          return;
+        }
+
+        if (state.happiness < 35) {
+          setFaceExpression('hungry');
+          setPetAnimation('pet-idle');
+          el.moodBadge.textContent = 'Tristinho';
+          el.moodBadge.className = 'absolute top-1 left-2 text-xs font-bold uppercase tracking-wider px-2.5 py-1 rounded-full bg-rose-100 text-rose-700 border border-rose-300 shadow-sm pointer-events-none';
+          return;
+        }
+
+        setFaceExpression('happy');
+        setPetAnimation('pet-idle');
+        el.moodBadge.textContent = 'Feliz';
+        el.moodBadge.className = 'absolute top-1 left-2 text-xs font-bold uppercase tracking-wider px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-700 border border-emerald-200 shadow-sm pointer-events-none';
+      }
+
+      // ===========================
+      // Atualização de Interface
+      // ===========================
+      function updateBarsUI() {
+        const h = Math.round(state.hunger);
+        const e = Math.round(state.energy);
+        const a = Math.round(state.happiness);
+
+        el.barHunger.style.width = `${h}%`;
+        el.valHunger.textContent = `${h}%`;
+
+        el.barEnergy.style.width = `${e}%`;
+        el.valEnergy.textContent = `${e}%`;
+
+        el.barHappiness.style.width = `${a}%`;
+        el.valHappiness.textContent = `${a}%`;
+      }
+
+      function updateThemeUI() {
+        if (state.isSleeping) {
+          el.body.classList.remove('theme-day');
+          el.body.classList.add('theme-night');
+          el.skyBadge.textContent = '🌙';
+          el.titleText.classList.remove('text-indigo-600');
+          el.titleText.classList.add('text-indigo-300');
+          el.sleepBtnEmoji.textContent = '☀️';
+          el.sleepBtnText.textContent = 'Acordar';
+        } else {
+          el.body.classList.remove('theme-night');
+          el.body.classList.add('theme-day');
+          el.skyBadge.textContent = '☀️';
+          el.titleText.classList.remove('text-indigo-300');
+          el.titleText.classList.add('text-indigo-600');
+          el.sleepBtnEmoji.textContent = '🌙';
+          el.sleepBtnText.textContent = 'Dormir';
+        }
+      }
+
+      function checkLowStatusWarnings() {
+        if (state.hunger <= 25) {
+          setSpeech('Tô com muita fome! Me dá uma comida aí! 🥺');
+        } else if (state.energy <= 20) {
+          setSpeech('Tô quase caindo de sono... bora dormir? 😴');
+        } else if (state.happiness <= 25) {
+          setSpeech('Tô meio entediado... vamos brincar? ⚽');
+        }
+      }
+
+      // ===========================
+      // Ações do Jogador
+      // ===========================
+      function selectFood(foodKey) {
+        if (!FOODS[foodKey]) return;
+        state.selectedFood = foodKey;
+        el.feedBtnEmoji.textContent = FOODS[foodKey].emoji;
+
+        el.foodButtons.forEach((btn) => {
+          const isActive = btn.dataset.food === foodKey;
+          if (isActive) {
+            btn.className = 'food-option flex items-center justify-center gap-1.5 py-2 px-2 rounded-2xl text-sm font-semibold border-2 transition cursor-pointer bg-white border-indigo-500 text-indigo-700 shadow-sm';
+          } else {
+            btn.className = 'food-option flex items-center justify-center gap-1.5 py-2 px-2 rounded-2xl text-sm font-semibold border-2 transition cursor-pointer bg-white/70 border-transparent text-slate-700 hover:bg-white';
+          }
+        });
+
+        playTone(420, 560, 0.08, 'triangle');
+      }
+
+      function feedGusttavo() {
+        if (state.isSleeping) {
+          setSpeech('Shhh... estou dormindo! Me acorde primeiro para comer. 😴');
+          playTone(220, 180, 0.12, 'sine');
+          return;
+        }
+        const food = FOODS[state.selectedFood];
+        state.hunger = clamp(state.hunger + food.hunger);
+        state.energy = clamp(state.energy + food.energy);
+        state.happiness = clamp(state.happiness + food.happiness);
+
+        setFaceExpression('eat');
+        setPetAnimation('pet-eat', 750);
+        setSpeech(pickRandom(food.phrases));
+        spawnParticles(food.emoji, 5);
+        playTone(330, 580, 0.12, 'triangle');
+        updateBarsUI();
+      }
+
+      function playWithGusttavo() {
+        if (state.isSleeping) {
+          setSpeech('Só mais 5 minutinhos... depois a gente joga! 😴');
+          playTone(220, 180, 0.12, 'sine');
+          return;
+        }
+        if (state.energy < 12) {
+          setSpeech('Tô muito cansado pra brincar agora... preciso dormir! 🥱');
+          playTone(250, 150, 0.15, 'sine');
+          return;
+        }
+        state.happiness = clamp(state.happiness + 20);
+        state.energy = clamp(state.energy - 10);
+        state.hunger = clamp(state.hunger - 6);
+
+        setFaceExpression('joy');
+        setPetAnimation('pet-happy', 850);
+        setSpeech(pickRandom([
+          'GOOOL! Brincar com você é bom demais! ⚽🎉',
+          'Ihul! Essa foi a melhor partida!',
+          'Mais uma rodada! Tô voando em campo! 😄'
+        ]));
+        spawnParticles('⚽', 4);
+        playTone(440, 740, 0.16, 'square');
+        updateBarsUI();
+      }
+
+      function toggleSleep() {
+        state.isSleeping = !state.isSleeping;
+        updateThemeUI();
+
+        if (sleepParticleInterval) {
+          clearInterval(sleepParticleInterval);
+          sleepParticleInterval = null;
+        }
+
+        if (state.isSleeping) {
+          setSpeech('Boa noite! Vou tirar uma soneca para recarregar... 💤');
+          spawnParticles('💤', 3);
+          sleepParticleInterval = setInterval(() => {
+            if (state.isSleeping) spawnParticles('💤', 1);
+          }, 2200);
+          playTone(360, 220, 0.25, 'sine');
+        } else {
+          setSpeech('Bom dia! Já estou pronto pra ação! ☀️');
+          spawnParticles('✨', 4);
+          playTone(320, 620, 0.2, 'triangle');
+        }
+
+        updateMoodVisuals();
+      }
+
+      function petGusttavo() {
+        state.happiness = clamp(state.happiness + 10);
+        setFaceExpression(state.isSleeping ? 'sleep' : 'joy');
+        if (!state.isSleeping) {
+          setPetAnimation('pet-happy', 750);
+          setSpeech(pickRandom([
+            'Hehe, valeu pelo carinho! ❤️',
+            'Adorei! Você é o melhor amigo!',
+            'Fiquei até mais feliz agora! 🥰'
+          ]));
+        } else {
+          setSpeech('Hmm... carinho quentinho até dormindo... 💤💖');
+        }
+        spawnParticles('💖', 5);
+        playTone(520, 820, 0.14, 'sine');
+        updateBarsUI();
+      }
+
+      function resetGame() {
+        state.hunger = 75;
+        state.energy = 80;
+        state.happiness = 80;
+        state.isSleeping = false;
+
+        if (sleepParticleInterval) {
+          clearInterval(sleepParticleInterval);
+          sleepParticleInterval = null;
+        }
+
+        selectFood('apple');
+        updateThemeUI();
+        updateBarsUI();
+        updateMoodVisuals();
+        setSpeech('Tudo zerado! Oi de novo, bora cuidar do Gusttavo! 😋');
+        spawnParticles('✨', 5);
+        playTone(392, 587, 0.18, 'triangle');
+      }
+
+      // ===========================
+      // Loop de Tempo (ritmo bem lento e tranquilo)
+      // ===========================
+      function startGameLoop() {
+        if (gameLoopInterval) clearInterval(gameLoopInterval);
+        gameLoopInterval = setInterval(() => {
+          if (state.isSleeping) {
+            state.energy = clamp(state.energy + 6);
+            state.hunger = clamp(state.hunger - 0.5);
+            if (state.energy >= 100) {
+              toggleSleep();
+              setSpeech('Acordei novinho em folha e cheio de energia! 🎉');
+            }
+          } else {
+            // Queda bem lenta: Fome -2, Alegria -1.5, Energia -1 a cada 5s
+            state.hunger = clamp(state.hunger - 2);
+            state.energy = clamp(state.energy - 1);
+            state.happiness = clamp(state.happiness - 1.5);
+            checkLowStatusWarnings();
+          }
+          updateBarsUI();
+          if (!actionAnimTimeout) updateMoodVisuals();
+        }, 5000);
+      }
+
+      // ===========================
+      // Registro Seguro de Eventos
+      // ===========================
+      el.feedBtn.addEventListener('click', feedGusttavo);
+      el.playBtn.addEventListener('click', playWithGusttavo);
+      el.sleepBtn.addEventListener('click', toggleSleep);
+      el.petBtn.addEventListener('click', petGusttavo);
+      el.petWrapper.addEventListener('click', petGusttavo);
+      el.resetBtn.addEventListener('click', resetGame);
+
+      el.soundBtn.addEventListener('click', () => {
+        state.soundEnabled = !state.soundEnabled;
+        el.soundBtn.textContent = state.soundEnabled ? '🔊' : '🔇';
+        if (state.soundEnabled) playTone(480, 640, 0.1, 'sine');
+      });
+
+      el.foodButtons.forEach((btn) => {
+        btn.addEventListener('click', () => selectFood(btn.dataset.food));
+      });
+
+      // Inicialização
+      createStars();
+      updateThemeUI();
+      updateBarsUI();
+      updateMoodVisuals();
+      startGameLoop();
+    });
+  </script>
+</body>
+</html>
